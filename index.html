@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SIP Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --green:#00b386;
+  --light-green:#e9fbf4;
+  --blue:#5563f7;
+  --text:#111827;
+  --muted:#9aa1b1;
+}
+
+/* RESET */
+*{
+  box-sizing:border-box;
+  font-family:Inter,Arial,sans-serif;
+}
+
+body{
+  margin:0;
+  background:#fff;
+  padding:16px;
+  color:var(--text);
+}
+
+/* LAYOUT */
+.wrapper{
+  max-width:1100px;
+  margin:auto;
+}
+
+.card{
+  display:flex;
+  gap:56px;
+  align-items:flex-start;
+}
+
+/* LEFT */
+.left{
+  flex:1;
+}
+
+.row{
+  margin-bottom:36px;
+}
+
+.label{
+  font-size:15px;
+  color:#53555a;
+  margin-bottom:8px;
+}
+
+.value-box{
+  float:right;
+  background:var(--light-green);
+  color:var(--green);
+  padding:6px 14px;
+  border-radius:4px;
+  font-weight:600;
+  font-size:14px;
+}
+
+input[type=range]{
+  width:100%;
+  accent-color:var(--green);
+  margin-top:14px;
+}
+
+/* SUMMARY */
+.summary{
+  margin-top:40px;
+}
+
+.summary div{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:14px;
+  font-size:15px;
+}
+
+button{
+  background:var(--green);
+  color:#fff;
+  border:none;
+  padding:10px 22px;
+  border-radius:8px;
+  font-size:14px;
+  cursor:pointer;
+}
+
+/* RIGHT */
+.right{
+  width:320px;
+  text-align:center;
+}
+
+canvas{
+  max-width:260px;
+  margin:auto;
+}
+
+/* ================= MOBILE ================= */
+@media (max-width: 768px){
+
+  body{
+    padding:12px;
+  }
+
+  .card{
+    flex-direction:column;
+    gap:32px;
+  }
+
+  .right{
+    width:100%;
+    order:2;
+  }
+
+  canvas{
+    max-width:220px;
+  }
+
+  .label{
+    font-size:14px;
+  }
+
+  .value-box{
+    font-size:13px;
+    padding:5px 12px;
+  }
+
+  .summary{
+    margin-top:28px;
+  }
+
+  .summary div{
+    font-size:14px;
+  }
+
+  button{
+    width:100%;
+    padding:12px;
+    font-size:15px;
+  }
+}
+
+/* EXTRA SMALL */
+@media (max-width: 420px){
+  canvas{
+    max-width:200px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+  <div class="card">
+
+    <!-- LEFT -->
+    <div class="left">
+
+      <div class="row">
+        <div class="label">
+          Monthly investment
+          <span class="value-box">₹ <span id="amtVal">100000</span></span>
+        </div>
+        <input type="range" id="amount" min="500" max="100000" value="100000">
+      </div>
+
+      <div class="row">
+        <div class="label">
+          Expected return rate (p.a)
+          <span class="value-box"><span id="rateVal">30</span>%</span>
+        </div>
+        <input type="range" id="rate" min="1" max="30" value="30">
+      </div>
+
+      <div class="row">
+        <div class="label">
+          Time period
+          <span class="value-box"><span id="yearVal">40</span>Yr</span>
+        </div>
+        <input type="range" id="years" min="1" max="40" value="40">
+      </div>
+
+      <div class="summary">
+        <div>
+          <span>Invested amount</span>
+          <strong>₹ <span id="invested"></span></strong>
+        </div>
+        <div>
+          <span>Est. returns</span>
+          <strong>₹ <span id="returns"></span></strong>
+        </div>
+        <div>
+          <span>Total value</span>
+          <strong>₹ <span id="total"></span></strong>
+        </div>
+        <button>INVEST NOW</button>
+      </div>
+
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right">
+      <canvas id="chart"></canvas>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const amount=document.getElementById("amount");
+const rate=document.getElementById("rate");
+const years=document.getElementById("years");
+
+const amtVal=document.getElementById("amtVal");
+const rateVal=document.getElementById("rateVal");
+const yearVal=document.getElementById("yearVal");
+
+const investedEl=document.getElementById("invested");
+const returnsEl=document.getElementById("returns");
+const totalEl=document.getElementById("total");
+
+let chart;
+
+function formatINR(n){
+  return n.toLocaleString("en-IN");
+}
+
+function calculate(){
+  const P=+amount.value;
+  const r=(+rate.value/100)/12;
+  const n=+years.value*12;
+
+  const FV=P*((Math.pow(1+r,n)-1)/r)*(1+r);
+  const invested=P*n;
+  const returns=FV-invested;
+
+  amtVal.textContent=P;
+  rateVal.textContent=rate.value;
+  yearVal.textContent=years.value;
+
+  investedEl.textContent=formatINR(Math.round(invested));
+  returnsEl.textContent=formatINR(Math.round(returns));
+  totalEl.textContent=formatINR(Math.round(FV));
+
+  drawChart(invested,returns);
+}
+
+function drawChart(inv,ret){
+  if(chart) chart.destroy();
+  chart=new Chart(document.getElementById("chart"),{
+    type:"doughnut",
+    data:{
+      labels:["Invested amount","Est. returns"],
+      datasets:[{
+        data:[inv,ret],
+        backgroundColor:["#e5e7eb","#5563f7"],
+        borderWidth:0
+      }]
+    },
+    options:{
+      cutout:"75%",
+      plugins:{
+        legend:{position:"top"}
+      }
+    }
+  });
+}
+
+amount.oninput=rate.oninput=years.oninput=calculate;
+calculate();
+</script>
+
+</body>
+</html>
